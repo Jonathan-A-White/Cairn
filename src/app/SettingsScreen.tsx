@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, ErrorNote, Screen, Select } from "./ui";
+import { Button, Card, ErrorNote, NotSaved, Screen, Select } from "./ui";
+import { useSaveGuard } from "./useSaveGuard";
 import { downloadJson, readFileText } from "../bridge/file";
 import {
   exportSnapshot,
@@ -23,18 +24,27 @@ export function SettingsScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [grind, setGrind] = useState<SweepGrind>(readSweepGrind);
+  const { guard, notSaved } = useSaveGuard();
 
-  function onGrind(change: Partial<SweepGrind>) {
+  async function onGrind(change: Partial<SweepGrind>) {
     const next = { ...grind, ...change };
-    writeSweepGrind(next);
-    setGrind(next);
+    await guard(async () => {
+      writeSweepGrind(next);
+      setGrind(next);
+    });
   }
 
   async function onExport() {
     setError(null);
-    const snapshot = await exportSnapshot();
-    downloadJson(`cairn-snapshot-${Date.now()}.json`, snapshot);
-    setMessage("Snapshot exported.");
+    setMessage(null);
+    try {
+      const snapshot = await exportSnapshot();
+      downloadJson(`cairn-snapshot-${Date.now()}.json`, snapshot);
+      setMessage("Snapshot exported.");
+    } catch (err) {
+      console.error("Export failed", err);
+      setError("Could not export the snapshot.");
+    }
   }
 
   async function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -121,6 +131,7 @@ export function SettingsScreen() {
             </Select>
           </label>
         </div>
+        <NotSaved when={notSaved()} className="mt-3" />
       </Card>
 
       <Card>

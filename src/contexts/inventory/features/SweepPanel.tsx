@@ -57,7 +57,13 @@ export function SweepPanel({
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (file) ingest(await readFileText(file));
+    if (file) {
+      try {
+        ingest(await readFileText(file));
+      } catch {
+        setError("Could not read that file.");
+      }
+    }
     if (fileInput.current) fileInput.current.value = "";
   }
 

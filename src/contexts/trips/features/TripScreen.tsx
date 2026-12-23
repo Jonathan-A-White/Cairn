@@ -131,7 +131,12 @@ function TripView({ tripId }: { tripId: string }) {
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) ingest(await readFileText(file));
+    if (!file) return;
+    try {
+      ingest(await readFileText(file));
+    } catch {
+      setError("Could not read that file.");
+    }
   }
 
   async function confirmPlan() {
