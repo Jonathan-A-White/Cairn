@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { FormSpec } from "voice-kit/forms";
@@ -143,6 +143,75 @@ describe("FormDoor", () => {
     await user.click(screen.getByRole("button", { name: "Stop" }));
     expect(screen.getByRole("button", { name: "Let the tutor do it" })).toBeInTheDocument();
     expect(screen.queryByText("What would you like?")).not.toBeInTheDocument();
+  });
+});
+
+describe("two taps in one tick send once", () => {
+  function renderDoor(ask: (r: FormTalkRequest) => Promise<unknown>) {
+    render(<FormDoor form={SPEC} values={{}} onFill={vi.fn()} ask={ask} sendLabel="Create thing" />);
+  }
+
+  /** Both clicks land before React draws again. */
+  function tapTwice(name: string) {
+    const button = screen.getByRole("button", { name });
+    act(() => {
+      button.click();
+      button.click();
+    });
+  }
+
+  it("on Let the tutor do it", async () => {
+    const grind = fakeGrind([{ answer: "What would you like?" }, { answer: "Again?" }]);
+    renderDoor(grind.ask);
+    tapTwice("Let the tutor do it");
+    await screen.findByText("What would you like?");
+    expect(grind.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("on Reply", async () => {
+    const user = userEvent.setup();
+    const grind = fakeGrind([{ answer: "What would you like?" }, { answer: "How big?" }, { answer: "Again?" }]);
+    renderDoor(grind.ask);
+    await user.click(screen.getByRole("button", { name: "Let the tutor do it" }));
+    await screen.findByText("What would you like?");
+    await user.type(screen.getByLabelText("Your answer"), "a kettle");
+
+    tapTwice("Reply");
+
+    await screen.findByText("How big?");
+    expect(grind.requests.map((r) => r.question)).toEqual(["Help me fill this in.", "a kettle"]);
+  });
+
+  it("on Retry", async () => {
+    const user = userEvent.setup();
+    const grind = fakeGrind([new Error("The factory is off."), { answer: "What would you like?" }, { answer: "Again?" }]);
+    renderDoor(grind.ask);
+    await user.click(screen.getByRole("button", { name: "Let the tutor do it" }));
+    await screen.findByRole("alert");
+
+    tapTwice("Retry");
+
+    await screen.findByText("What would you like?");
+    expect(grind.ask).toHaveBeenCalledTimes(2);
+  });
+
+  it("Stop during an ask still lets the tutor be started again, and the old answer is dropped", async () => {
+    const user = userEvent.setup();
+    let answerFirst: (v: unknown) => void = () => {};
+    const ask = vi
+      .fn<(r: FormTalkRequest) => Promise<unknown>>()
+      .mockReturnValueOnce(new Promise((r) => (answerFirst = r)))
+      .mockResolvedValue({ answer: "What would you like?" });
+    renderDoor(ask);
+    await user.click(screen.getByRole("button", { name: "Let the tutor do it" }));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+
+    await user.click(screen.getByRole("button", { name: "Let the tutor do it" }));
+
+    expect(await screen.findByText("What would you like?")).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledTimes(2);
+    await act(async () => answerFirst({ answer: "Too late?" }));
+    expect(screen.queryByText("Too late?")).not.toBeInTheDocument();
   });
 });
 

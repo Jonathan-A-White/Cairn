@@ -73,6 +73,8 @@ export function FormDoor({
   const lastMessage = useRef("");
   // Bumped when the panel is stopped or unmounted, so a late answer is dropped.
   const generation = useRef(0);
+  // An ask is running. A ref, so it holds for two taps in the same tick.
+  const busy = useRef(false);
   const latest = useRef({ form, values, onFill, command, ask, today });
   useEffect(() => {
     latest.current = { form, values, onFill, command, ask, today };
@@ -85,6 +87,7 @@ export function FormDoor({
   }, []);
 
   async function send(message: string): Promise<void> {
+    busy.current = true;
     lastMessage.current = message;
     const mine = generation.current;
     setPhase({ name: "sending" });
@@ -114,10 +117,14 @@ export function FormDoor({
         name: "failed",
         detail: err instanceof Error ? err.message : "Something went wrong.",
       });
+    } finally {
+      // A dropped ask leaves the guard to the one that came after it.
+      if (generation.current === mine) busy.current = false;
     }
   }
 
   function start(): void {
+    if (busy.current) return;
     generation.current++;
     turns.current = [];
     setSay("");
@@ -129,15 +136,21 @@ export function FormDoor({
 
   function stop(): void {
     generation.current++;
+    busy.current = false;
     setOpen(false);
     setPhase({ name: "idle" });
   }
 
   function reply(): void {
     const text = typed.trim();
-    if (!text || phase.name === "sending") return;
+    if (!text || busy.current) return;
     setTyped("");
     void send(text);
+  }
+
+  function retry(): void {
+    if (busy.current) return;
+    void send(lastMessage.current);
   }
 
   if (!open) {
@@ -169,7 +182,7 @@ export function FormDoor({
         {phase.name === "failed" && (
           <div role="alert" className="space-y-2">
             <ErrorNote>{phase.detail}</ErrorNote>
-            <Button variant="secondary" onClick={() => void send(lastMessage.current)}>
+            <Button variant="secondary" onClick={retry}>
               Retry
             </Button>
           </div>
