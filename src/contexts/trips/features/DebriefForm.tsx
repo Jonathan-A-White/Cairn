@@ -42,9 +42,10 @@ export function DebriefForm({
     PROMPTS.map(() => ({ text: "", scopeKey: defaultScopeKey })),
   );
 
-  const { guard, notSaved } = useSaveGuard();
+  const { guard, notSaved, saving } = useSaveGuard();
   // The form stays up until the Trip is read again: once saved, never again.
   const saved = useRef(false);
+  const [done, setDone] = useState(false);
 
   function update(i: number, patch: Partial<{ text: string; scopeKey: string }>) {
     setAnswers((cur) => cur.map((a, j) => (j === i ? { ...a, ...patch } : a)));
@@ -65,6 +66,7 @@ export function DebriefForm({
       if (saved.current) return;
       await completeDebrief(tripId, payload);
       saved.current = true;
+      setDone(true);
       onDone();
     });
   }
@@ -76,7 +78,8 @@ export function DebriefForm({
         Capture what you learned. Each answer is saved as a Travel Note under the
         scope you confirm.
       </p>
-      <div className="space-y-4">
+      {/* Off while saving: the form goes away after, with anything typed then. */}
+      <fieldset disabled={saving() || done} className="min-w-0 space-y-4">
         {PROMPTS.map((prompt, i) => (
           <div key={prompt}>
             <span className="text-sm font-medium">{prompt}</span>
@@ -101,7 +104,7 @@ export function DebriefForm({
             </Select>
           </div>
         ))}
-      </div>
+      </fieldset>
       <NotSaved when={notSaved()} className="mt-4" />
       <Button className="mt-4" onClick={submit}>
         Save Debrief

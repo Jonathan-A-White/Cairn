@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   Button,
@@ -82,6 +82,9 @@ function TripView({ tripId }: { tripId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [saves, setSaves] = useState(0);
   const { guard, notSaved, forget } = useSaveGuard();
+  // What is on screen now, for a save to compare with once it ends.
+  const shown = useRef(pending);
+  shown.current = pending;
 
   // Blank for the first load only: a reload keeps unsaved answers on screen.
   if (view.loading && view.data === undefined)
@@ -143,8 +146,11 @@ function TripView({ tripId }: { tripId: string }) {
     if (!pending) return;
     await guard(async () => {
       await importTripPlan(trip.id, pending);
-      setPending(null);
-      setSaves((n) => n + 1);
+      // A plan edited or read in meanwhile stays, and the paste box with it.
+      if (shown.current === pending) {
+        setPending(null);
+        setSaves((n) => n + 1);
+      }
       view.reload();
     }, "plan");
   }

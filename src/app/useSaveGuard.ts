@@ -7,6 +7,16 @@ import { useCallback, useRef, useState } from "react";
 export const emptyIfStill = (saved: string) => (held: string) =>
   held === saved ? "" : held;
 
+const withKey =
+  (key: string, on: boolean) =>
+  (cur: ReadonlySet<string>): ReadonlySet<string> => {
+    if (cur.has(key) === on) return cur;
+    const next = new Set(cur);
+    if (on) next.add(key);
+    else next.delete(key);
+    return next;
+  };
+
 /**
  * Every handler that writes goes through this: while a save runs, a second tap
  * or Enter does nothing. The guard is a ref, so it holds for two taps in the
@@ -16,25 +26,25 @@ export const emptyIfStill = (saved: string) => (held: string) =>
  * after its failed write (emptying a box) does not happen. `notSaved(key)` says
  * so until a save with that key works, or `forget(key)` drops what it was for:
  * show it with `NotSaved` near what he pressed.
+ *
+ * `saving(key)` says a save is running: a form that goes away once saved
+ * disables its boxes meanwhile, so nothing typed then is lost with it.
  */
 export function useSaveGuard() {
   const running = useRef(new Set<string>());
   const [failures, setFailures] = useState<ReadonlySet<string>>(new Set());
 
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+
   const mark = useCallback((key: string, bad: boolean) => {
-    setFailures((cur) => {
-      if (cur.has(key) === bad) return cur;
-      const next = new Set(cur);
-      if (bad) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+    setFailures(withKey(key, bad));
   }, []);
 
   const guard = useCallback(
     async (save: () => Promise<unknown>, key = "") => {
       if (running.current.has(key)) return;
       running.current.add(key);
+      setBusy(withKey(key, true));
       try {
         await save();
         mark(key, false);
@@ -43,6 +53,7 @@ export function useSaveGuard() {
         mark(key, true);
       } finally {
         running.current.delete(key);
+        setBusy(withKey(key, false));
       }
     },
     [mark],
@@ -50,6 +61,7 @@ export function useSaveGuard() {
 
   const notSaved = useCallback((key = "") => failures.has(key), [failures]);
   const forget = useCallback((key = "") => mark(key, false), [mark]);
+  const saving = useCallback((key = "") => busy.has(key), [busy]);
 
-  return { guard, notSaved, forget };
+  return { guard, notSaved, forget, saving };
 }

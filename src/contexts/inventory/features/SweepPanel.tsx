@@ -35,10 +35,18 @@ export function SweepPanel({
   const fileInput = useRef<HTMLInputElement>(null);
   const [saves, setSaves] = useState(0);
   const { guard, notSaved, forget } = useSaveGuard();
+  // What is on screen now, for a save to compare with once it ends.
+  const shown = useRef(pending);
+  shown.current = pending;
 
   function exportRequest() {
-    const request = buildSweepRequest(placeName, path, hint);
-    downloadJson(`cairn-sweep-${placeName}.json`, request);
+    setError(null);
+    try {
+      const request = buildSweepRequest(placeName, path, hint);
+      downloadJson(`cairn-sweep-${placeName}.json`, request);
+    } catch {
+      setError("Could not export the sweep request.");
+    }
   }
 
   function ingest(text: string) {
@@ -72,8 +80,11 @@ export function SweepPanel({
     const entries = pending.filter((p) => p.name.trim());
     await guard(async () => {
       await addSweptItems(placeId, entries);
-      setPending(null);
-      setSaves((n) => n + 1);
+      // A list edited or read in meanwhile stays, and the paste box with it.
+      if (shown.current === pending) {
+        setPending(null);
+        setSaves((n) => n + 1);
+      }
       onAdded();
     });
   }

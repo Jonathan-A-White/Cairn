@@ -52,7 +52,7 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
   const [endDate, setEndDate] = useState("");
   const [travellerIds, setTravellerIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const { guard, notSaved } = useSaveGuard();
+  const { guard, notSaved, saving } = useSaveGuard();
 
   function toggleTraveller(id: string) {
     setTravellerIds((cur) =>
@@ -119,85 +119,88 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
         />
       )}
       <Card className="space-y-3">
-        <FormDoor
-          form={form}
-          values={{ destination, kind, startDate, endDate }}
-          onFill={fill}
-          sendLabel="Create trip"
-          command={CREATE_TRIP}
-          beforeSend="Tick who is travelling."
-          ask={askTutor}
-          today={today}
-        />
+        {/* Off while saving: the screen goes away after, with anything typed then. */}
+        <fieldset disabled={saving()} className="min-w-0 space-y-3">
+          <FormDoor
+            form={form}
+            values={{ destination, kind, startDate, endDate }}
+            onFill={fill}
+            sendLabel="Create trip"
+            command={CREATE_TRIP}
+            beforeSend="Tick who is travelling."
+            ask={askTutor}
+            today={today}
+          />
 
-        <SpokenInput
-          label="Destination"
-          micLabel="Destination"
-          list="destination-list"
-          placeholder="e.g. Norman's house"
-          value={destination}
-          onText={setDestination}
-        />
-        <datalist id="destination-list">
-          {options.data?.destinations.map((d) => (
-            <option key={d.id} value={d.name} />
-          ))}
-        </datalist>
+          <SpokenInput
+            label="Destination"
+            micLabel="Destination"
+            list="destination-list"
+            placeholder="e.g. Norman's house"
+            value={destination}
+            onText={setDestination}
+          />
+          <datalist id="destination-list">
+            {options.data?.destinations.map((d) => (
+              <option key={d.id} value={d.name} />
+            ))}
+          </datalist>
 
-        <SpokenInput
-          label="Trip kind"
-          micLabel="Trip kind"
-          list="kind-list"
-          placeholder="e.g. family visit, camping"
-          value={kind}
-          onText={setKind}
-        />
-        <datalist id="kind-list">
-          {options.data?.kinds.map((k) => (
-            <option key={k.id} value={k.name} />
-          ))}
-        </datalist>
+          <SpokenInput
+            label="Trip kind"
+            micLabel="Trip kind"
+            list="kind-list"
+            placeholder="e.g. family visit, camping"
+            value={kind}
+            onText={setKind}
+          />
+          <datalist id="kind-list">
+            {options.data?.kinds.map((k) => (
+              <option key={k.id} value={k.name} />
+            ))}
+          </datalist>
 
-        <div className="flex gap-2">
-          <label className="block flex-1">
-            <span className="text-sm text-cairn-dim">Start</span>
-            <TextInput
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </label>
-          <label className="block flex-1">
-            <span className="text-sm text-cairn-dim">End</span>
-            <TextInput
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </label>
-        </div>
+          <div className="flex gap-2">
+            <label className="block flex-1">
+              <span className="text-sm text-cairn-dim">Start</span>
+              <TextInput
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </label>
+            <label className="block flex-1">
+              <span className="text-sm text-cairn-dim">End</span>
+              <TextInput
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </label>
+          </div>
 
-        <div>
-          <span className="text-sm text-cairn-dim">Travellers</span>
-          {!options.error && options.data?.persons.length === 0 ? (
-            <p className="text-sm text-cairn-dim">
-              Add household members on the People tab first.
-            </p>
-          ) : (
-            <div className="mt-1 space-y-1">
-              {options.data?.persons.map((p) => (
-                <label key={p.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={travellerIds.includes(p.id)}
-                    onChange={() => toggleTraveller(p.id)}
-                  />
-                  <span>{p.name}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+          <div>
+            <span className="text-sm text-cairn-dim">Travellers</span>
+            {!options.error && options.data?.persons.length === 0 ? (
+              <p className="text-sm text-cairn-dim">
+                Add household members on the People tab first.
+              </p>
+            ) : (
+              <div className="mt-1 space-y-1">
+                {options.data?.persons.map((p) => (
+                  <label key={p.id} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={travellerIds.includes(p.id)}
+                      onChange={() => toggleTraveller(p.id)}
+                    />
+                    <span>{p.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        </fieldset>
 
         {error && <ErrorNote>{error}</ErrorNote>}
         <NotSaved when={notSaved()} />

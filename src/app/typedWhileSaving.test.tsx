@@ -10,6 +10,14 @@ import { InventoryHome } from "../contexts/inventory/features/InventoryHome";
 import { PlaceScreen } from "../contexts/inventory/features/PlaceScreen";
 import { travelNoteRepository } from "../contexts/trips/data/travelNoteRepository";
 import { PeopleScreen } from "../contexts/trips/features/PeopleScreen";
+import * as debriefCore from "../contexts/trips/core/debrief";
+import { destinationRepository } from "../contexts/trips/data/destinationRepository";
+import { tripKindRepository } from "../contexts/trips/data/tripKindRepository";
+import { tripPlanRepository } from "../contexts/trips/data/tripPlanRepository";
+import { tripRepository } from "../contexts/trips/data/tripRepository";
+import { NewTripScreen } from "../contexts/trips/features/NewTripScreen";
+import { TripScreen } from "../contexts/trips/features/TripScreen";
+import * as file from "../bridge/file";
 
 beforeEach(async () => {
   await resetDb();
@@ -23,19 +31,24 @@ afterEach(() => {
 const settle = () => act(() => new Promise((r) => setTimeout(r, 100)));
 
 /**
- * Holds `repository[method]` back until `end()`, then lets the real write happen.
- * A write may sit inside a transaction, which `Dexie.waitFor` keeps open meanwhile.
+ * Holds `repository[method]` back until `end()`, then lets the real write happen;
+ * `fail()` rejects it instead. A write may sit inside a transaction, which
+ * `Dexie.waitFor` keeps open meanwhile.
  */
 function holdWrite<R extends object>(repository: R, method: keyof R & string) {
   const target = repository as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
   const real = target[method].bind(target);
   let end = () => {};
-  const gate = new Promise<void>((r) => (end = r));
+  let fail = () => {};
+  const gate = new Promise<void>((resolve, reject) => {
+    end = resolve;
+    fail = () => reject(new Error("the disk is full"));
+  });
   const write: MockInstance = vi.spyOn(target, method).mockImplementation(async (...args) => {
     await Dexie.waitFor(gate);
     return real(...args);
   });
-  return { write, end: () => end() };
+  return { write, end: () => end(), fail: () => fail() };
 }
 
 async function placeScreen() {
@@ -155,5 +168,211 @@ describe("Birthdate of a household member, while the save is running", () => {
 
     expect(date).toHaveValue("2004-05-06");
     expect(name).toHaveValue("");
+  });
+});
+
+const pasted = (items: object) => JSON.stringify({ schemaVersion: "1.0", ...items });
+
+const sweepResult = pasted({
+  responseType: "sweep-result",
+  placeName: "Attic",
+  items: [{ name: "Kettle" }],
+});
+
+describe("Add to a place, while the sweep's save is running", () => {
+  async function saving() {
+    await placeScreen();
+    const paste = await screen.findByPlaceholderText("Paste the Sweep Result JSON");
+    fireEvent.change(paste, { target: { value: sweepResult } });
+    const held = holdWrite(itemRepository, "create");
+    fireEvent.click(screen.getByRole("button", { name: "Add to Attic" }));
+    await waitFor(() => expect(held.write).toHaveBeenCalled());
+    return held;
+  }
+
+  it("keeps a list edited meanwhile, and the paste box", async () => {
+    const { end } = await saving();
+    fireEvent.change(screen.getByDisplayValue("Kettle"), { target: { value: "Teapot" } });
+
+    end();
+    await settle();
+
+    expect(screen.getByDisplayValue("Teapot")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Paste the Sweep Result JSON")).toHaveValue(sweepResult);
+  });
+
+  it("shuts the list and empties the paste box when nothing was edited", async () => {
+    const { end } = await saving();
+
+    end();
+    await settle();
+
+    expect(screen.queryByRole("button", { name: "Add to Attic" })).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Paste the Sweep Result JSON")).toHaveValue("");
+  });
+});
+
+async function newTrip(endDate: string, travellerIds: string[] = []) {
+  const destination = await destinationRepository.findOrCreate("Lakes");
+  const kind = await tripKindRepository.findOrCreate("camping");
+  return tripRepository.create({
+    destinationId: destination.id,
+    kind: kind.id,
+    startDate: "2000-01-01",
+    endDate,
+    travellerIds,
+  });
+}
+
+async function tripScreen(endDate: string) {
+  const trip = await newTrip(endDate);
+  render(
+    <MemoryRouter initialEntries={[`/trips/${trip.id}`]}>
+      <Routes>
+        <Route path="/trips/:tripId" element={<TripScreen />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const tripPlan = (item: string) =>
+  pasted({ responseType: "trip-plan", packingList: [{ item }], sections: [] });
+
+describe("Save plan, while its save is running", () => {
+  async function saving() {
+    await tripScreen("2030-01-02");
+    const paste = await screen.findByPlaceholderText("Paste the Trip Plan JSON");
+    fireEvent.change(paste, { target: { value: tripPlan("Tent") } });
+    const held = holdWrite(tripPlanRepository, "save");
+    fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    await waitFor(() => expect(held.write).toHaveBeenCalled());
+    return { paste, ...held };
+  }
+
+  it("keeps a second plan read in meanwhile, and the paste box", async () => {
+    const { paste, end } = await saving();
+    fireEvent.change(paste, { target: { value: tripPlan("Stove") } });
+
+    end();
+    await settle();
+
+    expect(screen.getByDisplayValue("Stove")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Paste the Trip Plan JSON")).toHaveValue(tripPlan("Stove"));
+  });
+
+  it("shuts the list and empties the paste box when nothing came in", async () => {
+    const { end } = await saving();
+
+    end();
+    await settle();
+
+    expect(screen.queryByRole("button", { name: "Save plan" })).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Paste the Trip Plan JSON")).toHaveValue("");
+  });
+});
+
+describe("The Debrief, while its save is running", () => {
+  const boxes = () => screen.getAllByRole("textbox").filter((b) => b.getAttribute("rows") === "2");
+  const choices = () => screen.getAllByRole("combobox", { name: "Note scope" });
+
+  async function saving() {
+    await tripScreen("2000-01-02");
+    await screen.findByText("What worked?");
+    boxes().forEach((box, i) => fireEvent.change(box, { target: { value: `Answer ${i}` } }));
+    const held = holdWrite(debriefCore, "completeDebrief");
+    fireEvent.click(screen.getByRole("button", { name: "Save Debrief" }));
+    await waitFor(() => expect(held.write).toHaveBeenCalled());
+    return held;
+  }
+
+  it("disables its boxes and choices until the save ends", async () => {
+    const { end } = await saving();
+
+    expect(boxes()).toHaveLength(3);
+    [...boxes(), ...choices()].forEach((control) => expect(control).toBeDisabled());
+
+    end();
+    await screen.findByText(/This trip has been debriefed/);
+  });
+
+  it("enables them again when the save fails, with the words still there", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { fail } = await saving();
+    boxes().forEach((box) => expect(box).toBeDisabled());
+
+    fail();
+    await screen.findByRole("alert");
+
+    [...boxes(), ...choices()].forEach((control) => expect(control).toBeEnabled());
+    boxes().forEach((box, i) => expect(box).toHaveValue(`Answer ${i}`));
+  });
+
+  it("stays disabled once saved, until the Trip is read again", async () => {
+    const { end } = await saving();
+    const reload = vi
+      .spyOn(tripRepository, "get")
+      .mockReturnValue(new Promise<never>(() => {}) as never);
+
+    end();
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    await settle();
+
+    boxes().forEach((box) => expect(box).toBeDisabled());
+  });
+});
+
+describe("New trip, while its save is running", () => {
+  async function saving() {
+    const ada = await personRepository.create("Ada");
+    render(
+      <MemoryRouter>
+        <NewTripScreen />
+      </MemoryRouter>,
+    );
+    const traveller = await screen.findByRole("checkbox", { name: "Ada" });
+    const controls = [
+      screen.getByLabelText("Destination"),
+      screen.getByLabelText("Trip kind"),
+      screen.getByLabelText("Start"),
+      screen.getByLabelText("End"),
+    ];
+    const words = ["Lakes", "camping", "2030-01-01", "2030-01-02"];
+    controls.forEach((box, i) => fireEvent.change(box, { target: { value: words[i] } }));
+    fireEvent.click(traveller);
+    const held = holdWrite(tripRepository, "create");
+    fireEvent.click(screen.getByRole("button", { name: "Create trip" }));
+    await waitFor(() => expect(held.write).toHaveBeenCalled());
+    return { ada, controls, words, traveller, ...held };
+  }
+
+  it("disables its boxes and choices, and enables them again when the save fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { controls, words, traveller, fail } = await saving();
+
+    [...controls, traveller].forEach((control) => expect(control).toBeDisabled());
+
+    fail();
+    await screen.findByRole("alert");
+
+    [...controls, traveller].forEach((control) => expect(control).toBeEnabled());
+    controls.forEach((box, i) => expect(box).toHaveValue(words[i]));
+    expect(traveller).toBeChecked();
+  });
+});
+
+describe("Export Sweep Request", () => {
+  it("says so when it cannot be exported, until an export works", async () => {
+    const download = vi.spyOn(file, "downloadJson").mockImplementation(() => {
+      throw new Error("no room");
+    });
+    await placeScreen();
+    const button = await screen.findByRole("button", { name: "Export Sweep Request" });
+
+    fireEvent.click(button);
+    expect(screen.getByText("Could not export the sweep request.")).toBeInTheDocument();
+
+    download.mockImplementation(() => {});
+    fireEvent.click(button);
+    expect(screen.queryByText("Could not export the sweep request.")).not.toBeInTheDocument();
   });
 });
