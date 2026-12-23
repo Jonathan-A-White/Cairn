@@ -5,6 +5,7 @@ import {
   Card,
   EmptyHint,
   LoadError,
+  NotSaved,
   Screen,
   SpokenInput,
 } from "../../../app/ui";
@@ -16,7 +17,7 @@ import { placeRepository } from "../data/placeRepository";
 export function InventoryHome() {
   const floors = useAsync(() => placeRepository.children(null));
   const [name, setName] = useState("");
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   async function addFloor() {
     const trimmed = name.trim();
@@ -43,6 +44,7 @@ export function InventoryHome() {
         />
         <Button onClick={addFloor}>Add</Button>
       </div>
+      <NotSaved when={notSaved()} className="mb-4" />
 
       {!floors.error && floors.data?.length === 0 && (
         <EmptyHint>

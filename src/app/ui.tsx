@@ -264,6 +264,25 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 }
 
 /**
+ * A write that failed (`useSaveGuard`'s `notSaved`), shown near what he pressed.
+ * What he typed stays in its box, to be sent again.
+ */
+export function NotSaved({
+  when,
+  className = "",
+}: {
+  when: boolean;
+  className?: string;
+}) {
+  if (!when) return null;
+  return (
+    <div role="alert" className={className}>
+      <ErrorNote>Not saved. Try again.</ErrorNote>
+    </div>
+  );
+}
+
+/**
  * A load that failed (a `useAsync` error): never to be shown as an empty list or
  * as something gone. `what` finishes "Could not load …".
  */

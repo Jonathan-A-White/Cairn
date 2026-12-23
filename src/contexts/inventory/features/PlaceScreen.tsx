@@ -6,6 +6,7 @@ import {
   EmptyHint,
   ErrorNote,
   LoadError,
+  NotSaved,
   Screen,
   SpokenInput,
 } from "../../../app/ui";
@@ -69,7 +70,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
   const view = useAsync(() => loadPlace(placeId), [placeId]);
   const [childName, setChildName] = useState("");
   const [itemName, setItemName] = useState("");
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   // Blank for the first load only: a reload keeps unsaved words on screen.
   if (view.loading && view.data === undefined)
@@ -142,6 +143,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
           />
           <Button onClick={addChild}>Add</Button>
         </div>
+        <NotSaved when={notSaved("child")} className="mb-2" />
         {children.length === 0 ? (
           !view.error && <EmptyHint>No {childType}s here yet.</EmptyHint>
         ) : (
@@ -172,6 +174,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
           />
           <Button onClick={addItem}>Add</Button>
         </div>
+        <NotSaved when={notSaved("item")} className="mb-2" />
         {items.length === 0 ? (
           !view.error && <EmptyHint>No items captured here yet.</EmptyHint>
         ) : (

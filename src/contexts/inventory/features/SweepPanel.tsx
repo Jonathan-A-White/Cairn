@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   ErrorNote,
+  NotSaved,
   SpokenInput,
   TextArea,
 } from "../../../app/ui";
@@ -33,7 +34,7 @@ export function SweepPanel({
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [saves, setSaves] = useState(0);
-  const guard = useSaveGuard();
+  const { guard, notSaved, forget } = useSaveGuard();
 
   function exportRequest() {
     const request = buildSweepRequest(placeName, path, hint);
@@ -42,6 +43,7 @@ export function SweepPanel({
 
   function ingest(text: string) {
     setError(null);
+    forget(); // a result read in afresh has not failed to save
     try {
       const result = parseSweepResult(text);
       setPending(
@@ -149,6 +151,7 @@ export function SweepPanel({
               </div>
             ))}
           </div>
+          <NotSaved when={notSaved()} className="mt-3" />
           <div className="mt-3 flex gap-2">
             <Button onClick={confirmAdd}>Add to {placeName}</Button>
             <Button variant="ghost" onClick={() => setPending(null)}>

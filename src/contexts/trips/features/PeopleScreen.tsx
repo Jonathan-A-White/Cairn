@@ -4,6 +4,7 @@ import {
   Card,
   EmptyHint,
   LoadError,
+  NotSaved,
   Screen,
   SpokenInput,
   TextInput,
@@ -40,7 +41,7 @@ export function PeopleScreen() {
   const [name, setName] = useState("");
   const [birthdate, setBirthdate] = useState("");
   const [householdNote, setHouseholdNote] = useState("");
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   async function addPerson() {
     if (!name.trim()) return;
@@ -83,6 +84,7 @@ export function PeopleScreen() {
               onChange={(e) => setBirthdate(e.target.value)}
             />
           </label>
+          <NotSaved when={notSaved("person")} />
           <Button onClick={addPerson}>Add person</Button>
         </div>
       </Card>
@@ -121,6 +123,7 @@ export function PeopleScreen() {
           />
           <Button onClick={addHouseholdNote}>Add</Button>
         </div>
+        <NotSaved when={notSaved("household-note")} className="mt-2" />
       </Card>
     </Screen>
   );
@@ -142,7 +145,7 @@ function PersonCard({
     (profile?.packingQuirks ?? []).join(", "),
   );
   const [note, setNote] = useState("");
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   async function saveProfile() {
     await guard(async () => {
@@ -182,6 +185,7 @@ function PersonCard({
           onText={setQuirks}
           placeholder="e.g. always forgets a charger"
         />
+        <NotSaved when={notSaved("profile")} />
         <Button variant="secondary" onClick={saveProfile}>
           Save profile
         </Button>
@@ -202,6 +206,7 @@ function PersonCard({
           />
           <Button onClick={addNote}>Add</Button>
         </div>
+        <NotSaved when={notSaved("note")} className="mt-2" />
       </div>
     </Card>
   );

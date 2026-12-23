@@ -7,6 +7,7 @@ import {
   Card,
   ErrorNote,
   LoadError,
+  NotSaved,
   Screen,
   SpokenInput,
   TextInput,
@@ -51,7 +52,7 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
   const [endDate, setEndDate] = useState("");
   const [travellerIds, setTravellerIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   function toggleTraveller(id: string) {
     setTravellerIds((cur) =>
@@ -94,6 +95,8 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
     if (!destination.trim()) return setError("A destination is required.");
     if (!kind.trim()) return setError("A trip kind is required.");
     if (!startDate || !endDate) return setError("Start and end dates are required.");
+    if (!isIsoDate(startDate)) return setError("Start must be a date, YYYY-MM-DD.");
+    if (!isIsoDate(endDate)) return setError("End must be a date, YYYY-MM-DD.");
     if (travellerIds.length === 0)
       return setError("Pick at least one traveller.");
 
@@ -102,7 +105,8 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
         CREATE_TRIP,
         argsOf(NEW_TRIP_COMMAND_FORM, { destination, kind, startDate, endDate }),
       );
-      if (!ran.ok) setError(ran.why);
+      // What the command would refuse is checked above: this is the write.
+      if (!ran.ok) throw new Error(ran.why);
     });
   }
 
@@ -196,6 +200,7 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
         </div>
 
         {error && <ErrorNote>{error}</ErrorNote>}
+        <NotSaved when={notSaved()} />
         <Button onClick={save}>Create trip</Button>
       </Card>
     </Screen>

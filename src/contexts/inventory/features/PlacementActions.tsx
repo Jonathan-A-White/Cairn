@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, LoadError, Select } from "../../../app/ui";
+import { Button, LoadError, NotSaved, Select } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { useSaveGuard } from "../../../app/useSaveGuard";
 import { personRepository } from "../../../shared/data/personRepository";
@@ -29,7 +29,7 @@ export function PlacementActions({
   const places = useAsync(() => placeRepository.all(), [loaded]);
   const [by, setBy] = useState<string>("");
   const [redirecting, setRedirecting] = useState(false);
-  const guard = useSaveGuard();
+  const { guard, notSaved } = useSaveGuard();
 
   const personId = by || null;
 
@@ -97,7 +97,12 @@ export function PlacementActions({
         <Select
           className="w-full"
           defaultValue=""
-          onChange={(e) => e.target.value && redirect(e.target.value)}
+          onChange={(e) => {
+            const placeId = e.target.value;
+            // Back to "Move to…", so the same Place can be picked again.
+            e.target.value = "";
+            if (placeId) redirect(placeId);
+          }}
           aria-label="Move to place"
         >
           <option value="">Move to…</option>
@@ -108,6 +113,7 @@ export function PlacementActions({
           ))}
         </Select>
       )}
+      <NotSaved when={notSaved()} />
     </div>
   );
 }

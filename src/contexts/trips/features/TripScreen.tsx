@@ -5,6 +5,7 @@ import {
   Card,
   ErrorNote,
   LoadError,
+  NotSaved,
   Screen,
   SpokenInput,
   TextArea,
@@ -65,6 +66,8 @@ async function loadTrip(tripId: string) {
   };
 }
 
+const tickKey = (planId: string, index: number) => `tick-${planId}-${index}`;
+
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export function TripScreen() {
@@ -78,7 +81,7 @@ function TripView({ tripId }: { tripId: string }) {
   const [pending, setPending] = useState<TripPlanResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saves, setSaves] = useState(0);
-  const guard = useSaveGuard();
+  const { guard, notSaved, forget } = useSaveGuard();
 
   // Blank for the first load only: a reload keeps unsaved answers on screen.
   if (view.loading && view.data === undefined)
@@ -116,6 +119,7 @@ function TripView({ tripId }: { tripId: string }) {
 
   function ingest(text: string) {
     setError(null);
+    forget("plan"); // a plan read in afresh has not failed to save
     try {
       setPending(parseTripPlan(text));
     } catch (e) {
@@ -145,7 +149,7 @@ function TripView({ tripId }: { tripId: string }) {
     await guard(async () => {
       await tripPlanRepository.setChecked(plan.id, index, checked);
       view.reload();
-    }, `tick-${index}`);
+    }, tickKey(plan.id, index));
   }
 
   const endPassed = trip.endDate < todayIso();
@@ -242,6 +246,7 @@ function TripView({ tripId }: { tripId: string }) {
               </div>
             ))}
           </div>
+          <NotSaved when={notSaved("plan")} className="mt-3" />
           <div className="mt-3 flex gap-2">
             <Button onClick={confirmPlan}>Save plan</Button>
             <Button variant="ghost" onClick={() => setPending(null)}>
@@ -256,21 +261,24 @@ function TripView({ tripId }: { tripId: string }) {
           <h2 className="mb-2 font-semibold">Packing List</h2>
           <div className="space-y-1">
             {plan.packingList.map((entry, i) => (
-              <label key={i} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={entry.checked}
-                  onChange={(e) => toggleChecked(i, e.target.checked)}
-                />
-                <span className={entry.checked ? "line-through text-cairn-dim" : ""}>
-                  {entry.item}
-                </span>
-                {entry.assignedTo && (
-                  <span className="text-xs text-cairn-dim">
-                    — {entry.assignedTo}
+              <div key={i}>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={entry.checked}
+                    onChange={(e) => toggleChecked(i, e.target.checked)}
+                  />
+                  <span className={entry.checked ? "line-through text-cairn-dim" : ""}>
+                    {entry.item}
                   </span>
-                )}
-              </label>
+                  {entry.assignedTo && (
+                    <span className="text-xs text-cairn-dim">
+                      — {entry.assignedTo}
+                    </span>
+                  )}
+                </label>
+                <NotSaved when={notSaved(tickKey(plan.id, i))} className="my-1" />
+              </div>
             ))}
           </div>
 
