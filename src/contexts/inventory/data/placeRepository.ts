@@ -54,11 +54,13 @@ export class PlaceRepository extends Repository<Place> {
   }
 
   async addAlias(id: string, alias: string): Promise<void> {
-    const place = await this.get(id);
-    if (!place) return;
-    const trimmed = alias.trim();
-    if (!trimmed || place.aliases.includes(trimmed)) return;
-    await this.table.update(id, { aliases: [...place.aliases, trimmed] });
+    await db.transaction("rw", db.places, async () => {
+      const place = await this.get(id);
+      if (!place) return;
+      const trimmed = alias.trim();
+      if (!trimmed || place.aliases.includes(trimmed)) return;
+      await this.table.update(id, { aliases: [...place.aliases, trimmed] });
+    });
   }
 
   /** Ids of a Place and all its descendants (depth-first). */

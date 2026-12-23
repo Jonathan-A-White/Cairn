@@ -31,17 +31,19 @@ export class PlacementRepository extends Repository<Placement> {
    * returns the existing Placement rather than duplicating it.
    */
   async place(itemId: string, placeId: string): Promise<Placement> {
-    const existing = await this.find(itemId, placeId);
-    if (existing) return existing;
-    const placement: Placement = {
-      id: newId(),
-      itemId,
-      placeId,
-      lastVerifiedAt: null,
-      lastVerifiedBy: null,
-    };
-    await this.put(placement);
-    return placement;
+    return db.transaction("rw", db.placements, async () => {
+      const existing = await this.find(itemId, placeId);
+      if (existing) return existing;
+      const placement: Placement = {
+        id: newId(),
+        itemId,
+        placeId,
+        lastVerifiedAt: null,
+        lastVerifiedBy: null,
+      };
+      await this.put(placement);
+      return placement;
+    });
   }
 
   async stampVerified(

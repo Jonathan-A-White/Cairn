@@ -28,11 +28,13 @@ export class ItemRepository extends Repository<Item> {
   }
 
   async addAlias(id: string, alias: string): Promise<void> {
-    const item = await this.get(id);
-    if (!item) return;
-    const trimmed = alias.trim();
-    if (!trimmed || item.aliases.includes(trimmed)) return;
-    await this.table.update(id, { aliases: [...item.aliases, trimmed] });
+    await db.transaction("rw", db.items, async () => {
+      const item = await this.get(id);
+      if (!item) return;
+      const trimmed = alias.trim();
+      if (!trimmed || item.aliases.includes(trimmed)) return;
+      await this.table.update(id, { aliases: [...item.aliases, trimmed] });
+    });
   }
 }
 

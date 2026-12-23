@@ -48,12 +48,15 @@ export class TripPlanRepository extends Repository<TripPlan> {
     itemIndex: number,
     checked: boolean,
   ): Promise<void> {
-    const plan = await this.get(planId);
-    if (!plan || !plan.packingList[itemIndex]) return;
-    const packingList = plan.packingList.map((entry, i) =>
-      i === itemIndex ? { ...entry, checked } : entry,
-    );
-    await this.table.update(planId, { packingList });
+    // One transaction: a tick on another item cannot read the list in between.
+    await db.transaction("rw", db.tripPlans, async () => {
+      const plan = await this.get(planId);
+      if (!plan || !plan.packingList[itemIndex]) return;
+      const packingList = plan.packingList.map((entry, i) =>
+        i === itemIndex ? { ...entry, checked } : entry,
+      );
+      await this.table.update(planId, { packingList });
+    });
   }
 }
 
