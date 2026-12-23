@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   ErrorNote,
+  LoadError,
   Screen,
   SpokenInput,
   TextInput,
@@ -103,6 +104,12 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
 
   return (
     <Screen title="New trip">
+      {options.error && (
+        <LoadError
+          what="your travellers and past trips"
+          onRetry={options.reload}
+        />
+      )}
       <Card className="space-y-3">
         <FormDoor
           form={form}
@@ -164,7 +171,7 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
 
         <div>
           <span className="text-sm text-cairn-dim">Travellers</span>
-          {options.data && options.data.persons.length === 0 ? (
+          {!options.error && options.data?.persons.length === 0 ? (
             <p className="text-sm text-cairn-dim">
               Add household members on the People tab first.
             </p>

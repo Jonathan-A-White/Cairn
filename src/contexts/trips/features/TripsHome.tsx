@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Button, Card, EmptyHint, Screen } from "../../../app/ui";
+import { Button, Card, EmptyHint, LoadError, Screen } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { tripRepository } from "../data/tripRepository";
 import { destinationRepository } from "../data/destinationRepository";
@@ -32,7 +32,10 @@ export function TripsHome() {
         </Link>
       }
     >
-      {trips.data && trips.data.length === 0 && (
+      {trips.error && (
+        <LoadError what="your trips" onRetry={trips.reload} />
+      )}
+      {!trips.error && trips.data?.length === 0 && (
         <EmptyHint>
           No trips yet. Plan an already-decided trip to get started.
         </EmptyHint>

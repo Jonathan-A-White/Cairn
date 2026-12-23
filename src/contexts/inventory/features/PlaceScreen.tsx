@@ -5,6 +5,7 @@ import {
   Card,
   EmptyHint,
   ErrorNote,
+  LoadError,
   Screen,
   SpokenInput,
 } from "../../../app/ui";
@@ -71,10 +72,14 @@ function PlaceContents({ placeId }: { placeId: string }) {
   // Blank for the first load only: a reload keeps unsaved words on screen.
   if (view.loading && view.data === undefined)
     return <Screen title="…">{null}</Screen>;
+  const failed = view.error && (
+    <LoadError what="this place" onRetry={view.reload} />
+  );
+  // Gone only when the load worked and found nothing.
   if (!view.data)
     return (
-      <Screen title="Not found">
-        <ErrorNote>That place no longer exists.</ErrorNote>
+      <Screen title={failed ? "Place" : "Not found"}>
+        {failed || <ErrorNote>That place no longer exists.</ErrorNote>}
       </Screen>
     );
 
@@ -101,6 +106,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
 
   return (
     <Screen title={place.name}>
+      {failed}
       {/* The breadcrumb is the signal path down the tree: segments as nodes,
           the separator as the trace between them. */}
       <p className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-cairn-dim">
@@ -131,7 +137,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
           <Button onClick={addChild}>Add</Button>
         </div>
         {children.length === 0 ? (
-          <EmptyHint>No {childType}s here yet.</EmptyHint>
+          !view.error && <EmptyHint>No {childType}s here yet.</EmptyHint>
         ) : (
           <div className="trace-branch space-y-2">
             {children.map((child) => (
@@ -161,7 +167,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
           <Button onClick={addItem}>Add</Button>
         </div>
         {items.length === 0 ? (
-          <EmptyHint>No items captured here yet.</EmptyHint>
+          !view.error && <EmptyHint>No items captured here yet.</EmptyHint>
         ) : (
           <div className="space-y-2">
             {items.map((it) => (

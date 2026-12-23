@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   EmptyHint,
+  LoadError,
   Screen,
   SpokenInput,
   TextInput,
@@ -56,6 +57,9 @@ export function PeopleScreen() {
 
   return (
     <Screen title="People & Notes">
+      {view.error && (
+        <LoadError what="your people and notes" onRetry={view.reload} />
+      )}
       <Card className="mb-4">
         <h2 className="mb-2 font-semibold">Add a household member</h2>
         <div className="space-y-2">
@@ -77,7 +81,7 @@ export function PeopleScreen() {
         </div>
       </Card>
 
-      {view.data && view.data.persons.length === 0 && (
+      {!view.error && view.data?.persons.length === 0 && (
         <EmptyHint>No household members yet.</EmptyHint>
       )}
 

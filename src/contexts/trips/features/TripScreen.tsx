@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   ErrorNote,
+  LoadError,
   Screen,
   SpokenInput,
   TextArea,
@@ -80,10 +81,14 @@ function TripView({ tripId }: { tripId: string }) {
   // Blank for the first load only: a reload keeps unsaved answers on screen.
   if (view.loading && view.data === undefined)
     return <Screen title="…">{null}</Screen>;
+  const failed = view.error && (
+    <LoadError what="this trip" onRetry={view.reload} />
+  );
+  // Gone only when the load worked and found nothing.
   if (!view.data)
     return (
-      <Screen title="Not found">
-        <ErrorNote>That trip no longer exists.</ErrorNote>
+      <Screen title={failed ? "Trip" : "Not found"}>
+        {failed || <ErrorNote>That trip no longer exists.</ErrorNote>}
       </Screen>
     );
 
@@ -141,6 +146,7 @@ function TripView({ tripId }: { tripId: string }) {
 
   return (
     <Screen title={destinationName}>
+      {failed}
       <p className="mb-4 text-sm text-cairn-dim">
         {trip.startDate} → {trip.endDate} · {kindName} ·{" "}
         {view.data.travellerNames.join(", ")}

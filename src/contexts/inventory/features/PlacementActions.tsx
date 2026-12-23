@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Select } from "../../../app/ui";
+import { Button, LoadError, Select } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { personRepository } from "../../../shared/data/personRepository";
 import { placeRepository } from "../data/placeRepository";
@@ -51,6 +51,15 @@ export function PlacementActions({
 
   return (
     <div className="mt-2 space-y-2">
+      {(persons.error || places.error) && (
+        <LoadError
+          what="people and places"
+          onRetry={() => {
+            persons.reload();
+            places.reload();
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" onClick={confirm}>
           Found it
@@ -76,7 +85,7 @@ export function PlacementActions({
           </Select>
         )}
       </div>
-      {redirecting && (
+      {redirecting && !(places.error && !places.data) && (
         <Select
           className="w-full"
           defaultValue=""

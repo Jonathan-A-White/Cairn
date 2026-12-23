@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, EmptyHint, Screen, TextInput } from "../../../app/ui";
+import { Card, EmptyHint, LoadError, Screen, TextInput } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { searchItems } from "../core/search";
 import { PlacementActions } from "./PlacementActions";
@@ -19,9 +19,13 @@ export function SearchScreen() {
         className="mb-4"
       />
 
+      {results.error && (
+        <LoadError what="the search results" onRetry={results.reload} />
+      )}
+
       {query.trim() === "" ? (
         <EmptyHint>Type to find where something is kept.</EmptyHint>
-      ) : results.data && results.data.length === 0 ? (
+      ) : !results.error && results.data?.length === 0 ? (
         <EmptyHint>Nothing matches “{query}”.</EmptyHint>
       ) : (
         <div className="space-y-3">

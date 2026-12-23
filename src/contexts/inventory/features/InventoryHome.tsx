@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   EmptyHint,
+  LoadError,
   Screen,
   SpokenInput,
 } from "../../../app/ui";
@@ -25,6 +26,9 @@ export function InventoryHome() {
 
   return (
     <Screen title="Home Tree">
+      {floors.error && (
+        <LoadError what="your floors" onRetry={floors.reload} />
+      )}
       <div className="mb-4 flex items-start gap-2">
         <SpokenInput
           micLabel="Floor name"
@@ -36,7 +40,7 @@ export function InventoryHome() {
         <Button onClick={addFloor}>Add</Button>
       </div>
 
-      {floors.data && floors.data.length === 0 && (
+      {!floors.error && floors.data?.length === 0 && (
         <EmptyHint>
           No floors yet. Add a floor to start mapping where things are kept.
         </EmptyHint>

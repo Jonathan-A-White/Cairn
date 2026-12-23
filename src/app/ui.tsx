@@ -262,3 +262,24 @@ export function ErrorNote({ children }: { children: ReactNode }) {
     </p>
   );
 }
+
+/**
+ * A load that failed (a `useAsync` error): never to be shown as an empty list or
+ * as something gone. `what` finishes "Could not load …".
+ */
+export function LoadError({
+  what,
+  onRetry,
+}: {
+  what: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div role="alert" className="mb-4 space-y-2">
+      <ErrorNote>Could not load {what}.</ErrorNote>
+      <Button variant="secondary" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  );
+}
