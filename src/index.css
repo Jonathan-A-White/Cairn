@@ -8,6 +8,13 @@
   /* Native widgets (date pickers, scrollbars, checkboxes) render dark. */
   color-scheme: dark;
   accent-color: theme("colors.cairn.neon");
+  /* The microphone beside each free-text box (voice-kit/composer's MicField). */
+  --bk-composer-line: theme("colors.cairn.trace");
+  --bk-composer-sunken: theme("colors.cairn.panel");
+  --bk-composer-muted: theme("colors.cairn.ink");
+  --bk-composer-listening: theme("colors.cairn.neon");
+  --bk-composer-danger: theme("colors.cairn.danger-ink");
+  --bk-composer-on-strong: theme("colors.cairn.void");
 }
 
 html,

@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { Button, Card, ErrorNote, TextArea, TextInput } from "../../../app/ui";
+import {
+  Button,
+  Card,
+  ErrorNote,
+  SpokenInput,
+  TextArea,
+} from "../../../app/ui";
 import { downloadJson, readFileText } from "../../../bridge/file";
 import { BridgeError } from "../../../bridge/validate";
 import { buildSweepRequest, parseSweepResult } from "../core/sweepBridge";
@@ -65,10 +71,11 @@ export function SweepPanel({
         Export a request, attach a photo of this place by hand in your Claude
         Project, then import the result.
       </p>
-      <TextInput
+      <SpokenInput
+        micLabel="Sweep hint"
         placeholder="Optional hint (what to focus on)"
         value={hint}
-        onChange={(e) => setHint(e.target.value)}
+        onText={setHint}
         className="mb-2"
       />
       <div className="flex flex-wrap gap-2">
@@ -114,13 +121,12 @@ export function SweepPanel({
           <div className="space-y-2">
             {pending.map((entry, i) => (
               <div key={i} className="flex items-center gap-2">
-                <TextInput
+                <SpokenInput
+                  micLabel={`Item ${i + 1} name`}
                   value={entry.name}
-                  onChange={(e) =>
+                  onText={(name) =>
                     setPending((cur) =>
-                      cur!.map((p, j) =>
-                        j === i ? { ...p, name: e.target.value } : p,
-                      ),
+                      cur!.map((p, j) => (j === i ? { ...p, name } : p)),
                     )
                   }
                 />

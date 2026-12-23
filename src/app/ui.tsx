@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -5,6 +6,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { MicField } from "voice-kit/composer";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -51,6 +53,145 @@ export function TextArea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
       {...props}
       className={`${fieldClass} ${props.className ?? ""}`}
     />
+  );
+}
+
+interface Dictated {
+  value: string;
+  /** The box's new text, typed or spoken: set it as `value`. */
+  onText: (text: string) => void;
+  /** Names the box's microphone, "Hold to talk: <micLabel>". */
+  micLabel: string;
+  /** Drawn above the box and tied to it. */
+  label?: ReactNode;
+}
+
+type Boxed<T> = Omit<T, "value" | "onChange" | "className"> &
+  Dictated & { /** Placed round the box and its microphone. */ className?: string };
+
+/**
+ * A free-text box with the kit's hold-to-talk microphone beside it: the words
+ * heard are added after what the box holds. Nothing is saved or sent here; that
+ * stays with the box's own Save or Send. No speech support, no microphone.
+ */
+function SpokenBox({
+  id,
+  value,
+  onText,
+  micLabel,
+  label,
+  className = "",
+  maxLength,
+  disabled,
+  children,
+}: Dictated & {
+  id: string;
+  className?: string;
+  maxLength?: number;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const [notice, setNotice] = useState<string>();
+  const row = useRef<HTMLDivElement>(null);
+  const spoke = useRef(false);
+
+  // Keep the newest words in sight in a box too small for all of them.
+  useLayoutEffect(() => {
+    if (!spoke.current) return;
+    spoke.current = false;
+    const box = row.current?.querySelector("input, textarea");
+    if (box) {
+      box.scrollLeft = box.scrollWidth;
+      box.scrollTop = box.scrollHeight;
+    }
+  }, [value]);
+
+  return (
+    <div className={`min-w-0 flex-1 ${className}`}>
+      {label && (
+        <label htmlFor={id} className="block text-sm text-cairn-dim">
+          {label}
+        </label>
+      )}
+      <div ref={row} className="flex items-center gap-2">
+        {children}
+        <MicField
+          value={value}
+          onChange={(text) => {
+            spoke.current = true;
+            // maxLength stops typing only; hold what is spoken to it too.
+            onText(maxLength === undefined ? text : text.slice(0, maxLength));
+          }}
+          label={`Hold to talk: ${micLabel}`}
+          appName="Cairn"
+          onNotice={setNotice}
+          disabled={disabled}
+        />
+      </div>
+      {notice && (
+        <p role="status" className="mt-1 text-sm text-cairn-danger-ink">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function SpokenInput({
+  value,
+  onText,
+  micLabel,
+  label,
+  className,
+  id,
+  ...rest
+}: Boxed<InputHTMLAttributes<HTMLInputElement>>) {
+  const own = useId();
+  const boxId = id ?? own;
+  return (
+    <SpokenBox
+      {...{ value, onText, micLabel, label, className }}
+      id={boxId}
+      maxLength={rest.maxLength}
+      disabled={rest.disabled}
+    >
+      <TextInput
+        {...rest}
+        id={boxId}
+        value={value}
+        onChange={(e) => onText(e.target.value)}
+        className="min-w-0"
+      />
+    </SpokenBox>
+  );
+}
+
+export function SpokenTextArea({
+  value,
+  onText,
+  micLabel,
+  label,
+  className,
+  id,
+  ...rest
+}: Boxed<TextareaHTMLAttributes<HTMLTextAreaElement>>) {
+  const own = useId();
+  const boxId = id ?? own;
+  return (
+    <SpokenBox
+      {...{ value, onText, micLabel, label, className }}
+      id={boxId}
+      maxLength={rest.maxLength}
+      disabled={rest.disabled}
+    >
+      <TextArea
+        {...rest}
+        id={boxId}
+        value={value}
+        onChange={(e) => onText(e.target.value)}
+        className="min-w-0"
+      />
+    </SpokenBox>
   );
 }
 

@@ -27,3 +27,19 @@ Feature: HomeInventory — capture and keep knowledge of where things are kept
   Scenario: Reject a malformed import
     When I import a JSON file that fails the schema
     Then nothing is written and I see a clear validation error
+
+  Scenario: Every free-text box of the Home Tree has a microphone
+    Given a phone that can hear speech
+    When I open the Home Tree, a Place or a Sweep's items
+    Then the floor, place, item, sweep hint and swept item boxes each have a microphone
+    And Search, the file pickers and the paste-JSON box have none
+
+  Scenario: Dictation adds an item only when I send it
+    Given the item box of "Attic"
+    When I hold its microphone and speak
+    Then my words appear in the box and no item is added until I tap "Add"
+
+  Scenario: A phone with no speech support
+    Given a phone whose browser cannot hear speech
+    When I open any form of the Home Tree
+    Then no microphone shows and each box works as before

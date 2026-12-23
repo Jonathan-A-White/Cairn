@@ -5,8 +5,8 @@ import {
   Card,
   ErrorNote,
   Screen,
+  SpokenInput,
   TextArea,
-  TextInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { downloadJson, readFileText } from "../../../bridge/file";
@@ -180,15 +180,16 @@ export function TripScreen() {
           <div className="space-y-2">
             {pending.packingList.map((entry, i) => (
               <div key={i} className="flex items-center gap-2">
-                <TextInput
+                <SpokenInput
+                  micLabel={`Packing item ${i + 1}`}
                   value={entry.item}
-                  onChange={(e) =>
+                  onText={(item) =>
                     setPending((cur) =>
                       cur
                         ? {
                             ...cur,
                             packingList: cur.packingList.map((p, j) =>
-                              j === i ? { ...p, item: e.target.value } : p,
+                              j === i ? { ...p, item } : p,
                             ),
                           }
                         : cur,

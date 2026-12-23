@@ -7,6 +7,7 @@ import {
   Card,
   ErrorNote,
   Screen,
+  SpokenInput,
   TextInput,
 } from "../../../app/ui";
 import { FormDoor } from "../../../app/FormDoor";
@@ -114,35 +115,33 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
           today={today}
         />
 
-        <label className="block">
-          <span className="text-sm text-cairn-dim">Destination</span>
-          <TextInput
-            list="destination-list"
-            placeholder="e.g. Norman's house"
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-          />
-          <datalist id="destination-list">
-            {options.data?.destinations.map((d) => (
-              <option key={d.id} value={d.name} />
-            ))}
-          </datalist>
-        </label>
+        <SpokenInput
+          label="Destination"
+          micLabel="Destination"
+          list="destination-list"
+          placeholder="e.g. Norman's house"
+          value={destination}
+          onText={setDestination}
+        />
+        <datalist id="destination-list">
+          {options.data?.destinations.map((d) => (
+            <option key={d.id} value={d.name} />
+          ))}
+        </datalist>
 
-        <label className="block">
-          <span className="text-sm text-cairn-dim">Trip kind</span>
-          <TextInput
-            list="kind-list"
-            placeholder="e.g. family visit, camping"
-            value={kind}
-            onChange={(e) => setKind(e.target.value)}
-          />
-          <datalist id="kind-list">
-            {options.data?.kinds.map((k) => (
-              <option key={k.id} value={k.name} />
-            ))}
-          </datalist>
-        </label>
+        <SpokenInput
+          label="Trip kind"
+          micLabel="Trip kind"
+          list="kind-list"
+          placeholder="e.g. family visit, camping"
+          value={kind}
+          onText={setKind}
+        />
+        <datalist id="kind-list">
+          {options.data?.kinds.map((k) => (
+            <option key={k.id} value={k.name} />
+          ))}
+        </datalist>
 
         <div className="flex gap-2">
           <label className="block flex-1">

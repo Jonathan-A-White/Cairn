@@ -6,7 +6,7 @@ import {
   EmptyHint,
   ErrorNote,
   Screen,
-  TextInput,
+  SpokenInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { placeRepository } from "../data/placeRepository";
@@ -113,11 +113,12 @@ export function PlaceScreen() {
         <h2 className="mb-2 border-l-2 border-cairn-neon-soft pl-2 text-sm font-semibold uppercase tracking-[0.15em] text-cairn-dim">
           Inside ({childType}s)
         </h2>
-        <div className="mb-2 flex gap-2">
-          <TextInput
+        <div className="mb-2 flex items-start gap-2">
+          <SpokenInput
+            micLabel={childType === "room" ? "Room name" : "Container name"}
             placeholder={`Add a ${childType}`}
             value={childName}
-            onChange={(e) => setChildName(e.target.value)}
+            onText={setChildName}
             onKeyDown={(e) => e.key === "Enter" && addChild()}
           />
           <Button onClick={addChild}>Add</Button>
@@ -142,11 +143,12 @@ export function PlaceScreen() {
         <h2 className="mb-2 border-l-2 border-cairn-neon-soft pl-2 text-sm font-semibold uppercase tracking-[0.15em] text-cairn-dim">
           Items kept here
         </h2>
-        <div className="mb-2 flex gap-2">
-          <TextInput
+        <div className="mb-2 flex items-start gap-2">
+          <SpokenInput
+            micLabel="Item name"
             placeholder="Add an item (rapid Sweep — stays here)"
             value={itemName}
-            onChange={(e) => setItemName(e.target.value)}
+            onText={setItemName}
             onKeyDown={(e) => e.key === "Enter" && addItem()}
           />
           <Button onClick={addItem}>Add</Button>

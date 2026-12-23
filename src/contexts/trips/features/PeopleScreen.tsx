@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Button, Card, EmptyHint, Screen, TextInput } from "../../../app/ui";
+import {
+  Button,
+  Card,
+  EmptyHint,
+  Screen,
+  SpokenInput,
+  TextInput,
+} from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { personRepository } from "../../../shared/data/personRepository";
 import { travellerProfileRepository } from "../data/travellerProfileRepository";
@@ -52,10 +59,11 @@ export function PeopleScreen() {
       <Card className="mb-4">
         <h2 className="mb-2 font-semibold">Add a household member</h2>
         <div className="space-y-2">
-          <TextInput
+          <SpokenInput
+            micLabel="Name"
             placeholder="Name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onText={setName}
           />
           <label className="block text-sm text-cairn-dim">
             Birthdate (optional)
@@ -93,11 +101,12 @@ export function PeopleScreen() {
         <ul className="mb-2 list-disc pl-5 text-sm text-cairn-ink">
           {view.data?.household.map((n) => <li key={n.id}>{n.text}</li>)}
         </ul>
-        <div className="flex gap-2">
-          <TextInput
+        <div className="flex items-start gap-2">
+          <SpokenInput
+            micLabel="Household note"
             placeholder="Add a household note"
             value={householdNote}
-            onChange={(e) => setHouseholdNote(e.target.value)}
+            onText={setHouseholdNote}
             onKeyDown={(e) => e.key === "Enter" && addHouseholdNote()}
           />
           <Button onClick={addHouseholdNote}>Add</Button>
@@ -144,22 +153,20 @@ function PersonCard({
     <Card>
       <h3 className="mb-2 font-semibold">{person.name}</h3>
       <div className="space-y-2">
-        <label className="block text-sm text-cairn-dim">
-          Dietary needs (treated as hard constraints)
-          <TextInput
-            value={dietary}
-            onChange={(e) => setDietary(e.target.value)}
-            placeholder="e.g. low-FODMAP"
-          />
-        </label>
-        <label className="block text-sm text-cairn-dim">
-          Packing quirks (comma-separated)
-          <TextInput
-            value={quirks}
-            onChange={(e) => setQuirks(e.target.value)}
-            placeholder="e.g. always forgets a charger"
-          />
-        </label>
+        <SpokenInput
+          label="Dietary needs (treated as hard constraints)"
+          micLabel={`Dietary needs for ${person.name}`}
+          value={dietary}
+          onText={setDietary}
+          placeholder="e.g. low-FODMAP"
+        />
+        <SpokenInput
+          label="Packing quirks (comma-separated)"
+          micLabel={`Packing quirks for ${person.name}`}
+          value={quirks}
+          onText={setQuirks}
+          placeholder="e.g. always forgets a charger"
+        />
         <Button variant="secondary" onClick={saveProfile}>
           Save profile
         </Button>
@@ -170,11 +177,12 @@ function PersonCard({
         <ul className="mb-2 list-disc pl-5 text-sm text-cairn-ink">
           {notes.map((n) => <li key={n.id}>{n.text}</li>)}
         </ul>
-        <div className="flex gap-2">
-          <TextInput
+        <div className="flex items-start gap-2">
+          <SpokenInput
+            micLabel={`Note about ${person.name}`}
             placeholder="Add a note"
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onText={setNote}
             onKeyDown={(e) => e.key === "Enter" && addNote()}
           />
           <Button onClick={addNote}>Add</Button>

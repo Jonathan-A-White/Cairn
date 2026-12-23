@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, EmptyHint, Screen, TextInput } from "../../../app/ui";
+import {
+  Button,
+  Card,
+  EmptyHint,
+  Screen,
+  SpokenInput,
+} from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
 import { placeRepository } from "../data/placeRepository";
 
@@ -19,11 +25,12 @@ export function InventoryHome() {
 
   return (
     <Screen title="Home Tree">
-      <div className="mb-4 flex gap-2">
-        <TextInput
+      <div className="mb-4 flex items-start gap-2">
+        <SpokenInput
+          micLabel="Floor name"
           placeholder="Add a floor (e.g. Attic, Main floor)"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onText={setName}
           onKeyDown={(e) => e.key === "Enter" && addFloor()}
         />
         <Button onClick={addFloor}>Add</Button>

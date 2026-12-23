@@ -113,7 +113,7 @@ export const CREDITS: Credit[] = [
     url: "https://github.com/Jonathan-A-White/voice-kit",
     group: "runtime",
     kind: "package",
-    use: "The tutor's half of a form: what a form tells the tutor about itself, and the command the Create trip button and the tutor share.",
+    use: "The hold-to-talk microphone beside each text box, and the tutor's half of a form: what a form tells the tutor about itself, and the command the Create trip button and the tutor share.",
     licence: {
       name: "MIT",
       url: "https://github.com/Jonathan-A-White/voice-kit/blob/main/LICENSE",

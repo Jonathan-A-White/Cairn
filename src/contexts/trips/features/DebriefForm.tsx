@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, Select, TextArea } from "../../../app/ui";
+import { Button, Card, Select, SpokenTextArea } from "../../../app/ui";
 import { completeDebrief, type DebriefAnswer } from "../core/debrief";
 import type { NoteScopeType } from "../contracts/types";
 
@@ -65,11 +65,12 @@ export function DebriefForm({
         {PROMPTS.map((prompt, i) => (
           <div key={prompt}>
             <span className="text-sm font-medium">{prompt}</span>
-            <TextArea
+            <SpokenTextArea
+              micLabel={prompt}
               rows={2}
               className="mt-1"
               value={answers[i].text}
-              onChange={(e) => update(i, { text: e.target.value })}
+              onText={(text) => update(i, { text })}
             />
             <Select
               className="mt-1 w-full"

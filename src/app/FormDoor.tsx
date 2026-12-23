@@ -15,7 +15,7 @@ import {
   type FormTalkSender,
   type FormTalkTurn,
 } from "../bridge/formTalk";
-import { Button, ErrorNote, TextArea } from "./ui";
+import { Button, ErrorNote, SpokenTextArea } from "./ui";
 
 export const START_LABEL = "Let the tutor do it";
 
@@ -185,13 +185,14 @@ export function FormDoor({
             <label htmlFor={answerId} className="block text-sm text-cairn-dim">
               Your answer
             </label>
-            <TextArea
+            <SpokenTextArea
               id={answerId}
+              micLabel="Your answer"
               rows={2}
               maxLength={FORM_TALK_QUESTION_MAX}
               value={typed}
               disabled={sending}
-              onChange={(e) => setTyped(e.target.value)}
+              onText={setTyped}
             />
             <Button
               className="w-full"

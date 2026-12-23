@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./app/App";
 import { startAppUpdates } from "./app/appUpdate";
+import "voice-kit/composer/styles.css";
 import "./index.css";
 
 // registerType "prompt" (vite.config.ts): a new build waits for his tap on the
