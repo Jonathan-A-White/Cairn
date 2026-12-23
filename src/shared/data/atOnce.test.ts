@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { resetDb } from "../../test/reset";
 import { itemRepository } from "../../contexts/inventory/data/itemRepository";
 import { placeRepository } from "../../contexts/inventory/data/placeRepository";
@@ -6,6 +6,8 @@ import { placementRepository } from "../../contexts/inventory/data/placementRepo
 import { destinationRepository } from "../../contexts/trips/data/destinationRepository";
 import { tripKindRepository } from "../../contexts/trips/data/tripKindRepository";
 import { tripPlanRepository } from "../../contexts/trips/data/tripPlanRepository";
+import { redirectPlacement } from "../../contexts/inventory/core/verification";
+import { inventoryBus } from "../../contexts/inventory/contracts/events";
 
 beforeEach(async () => {
   await resetDb();
@@ -29,6 +31,23 @@ describe("two writes at once, each reading first", () => {
 
     const stored = await tripPlanRepository.get(plan.id);
     expect(stored?.packingList.map((e) => e.checked)).toEqual([true, true]);
+  });
+
+  it("two Placements of one Item moved to one Place at once leave one there", async () => {
+    const a = await placementRepository.place("item", "attic");
+    const b = await placementRepository.place("item", "cellar");
+    const verified = vi.fn();
+    const off = inventoryBus.on("verified", verified);
+
+    await Promise.all([
+      redirectPlacement(a.id, "garage", null),
+      redirectPlacement(b.id, "garage", null),
+    ]);
+    off();
+
+    const stored = await placementRepository.all();
+    expect(stored.map((p) => p.placeId)).toEqual(["garage"]);
+    expect(verified).toHaveBeenCalledTimes(2);
   });
 
   it("an Item placed twice at once has one Placement", async () => {

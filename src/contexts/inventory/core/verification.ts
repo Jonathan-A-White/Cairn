@@ -42,16 +42,18 @@ export async function redirectPlacement(
   by: string | null,
   when: string = nowIso(),
 ): Promise<void> {
-  const placement = await placementRepository.get(placementId);
-  if (!placement) return;
-  if (placement.placeId === newPlaceId) {
-    // Already there — treat as a confirmation.
-    await confirmPlacement(placementId, by, when);
-    return;
-  }
-  // If the Item already has a Placement at the target, collapse onto it.
-  const existing = await placementRepository.find(placement.itemId, newPlaceId);
-  await db.transaction("rw", db.placements, async () => {
+  // Read and write in one transaction: two moves at once cannot both find the
+  // target empty. The body is an async function itself (see addSweptItems).
+  const outcome = await db.transaction("rw", db.placements, async () => {
+    const placement = await placementRepository.get(placementId);
+    if (!placement) return null;
+    if (placement.placeId === newPlaceId) {
+      // Already there — treat as a confirmation.
+      await placementRepository.stampVerified(placementId, by, when);
+      return "confirm" as const;
+    }
+    // If the Item already has a Placement at the target, collapse onto it.
+    const existing = await placementRepository.find(placement.itemId, newPlaceId);
     if (existing) {
       await placementRepository.stampVerified(existing.id, by, when);
       await placementRepository.delete(placementId);
@@ -62,6 +64,7 @@ export async function redirectPlacement(
         lastVerifiedBy: by,
       });
     }
+    return "redirect" as const;
   });
-  inventoryBus.emit("verified", { placementId, outcome: "redirect", by });
+  if (outcome) inventoryBus.emit("verified", { placementId, outcome, by });
 }
