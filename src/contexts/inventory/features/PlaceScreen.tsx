@@ -11,7 +11,7 @@ import {
   SpokenInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
-import { useSaveGuard } from "../../../app/useSaveGuard";
+import { emptyIfStill, useSaveGuard } from "../../../app/useSaveGuard";
 import { placeRepository } from "../data/placeRepository";
 import { itemRepository } from "../data/itemRepository";
 import { placementRepository } from "../data/placementRepository";
@@ -95,7 +95,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
     await guard(async () => {
       if (place.type === "floor") await placeRepository.createRoom(name, placeId);
       else await placeRepository.createContainer(name, placeId);
-      setChildName("");
+      setChildName(emptyIfStill(childName));
       view.reload();
     }, "child");
   }
@@ -106,7 +106,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
     // Typed rapid-entry Sweep: add and stay on the place.
     await guard(async () => {
       await addSweptItems(placeId, [{ name }]);
-      setItemName("");
+      setItemName(emptyIfStill(itemName));
       view.reload();
     }, "item");
   }

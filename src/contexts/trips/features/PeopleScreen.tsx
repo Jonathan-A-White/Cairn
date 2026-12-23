@@ -10,7 +10,7 @@ import {
   TextInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
-import { useSaveGuard } from "../../../app/useSaveGuard";
+import { emptyIfStill, useSaveGuard } from "../../../app/useSaveGuard";
 import { personRepository } from "../../../shared/data/personRepository";
 import { travellerProfileRepository } from "../data/travellerProfileRepository";
 import { travelNoteRepository } from "../data/travelNoteRepository";
@@ -47,8 +47,8 @@ export function PeopleScreen() {
     if (!name.trim()) return;
     await guard(async () => {
       await personRepository.create(name, birthdate || undefined);
-      setName("");
-      setBirthdate("");
+      setName(emptyIfStill(name));
+      setBirthdate(emptyIfStill(birthdate));
       view.reload();
     }, "person");
   }
@@ -57,7 +57,7 @@ export function PeopleScreen() {
     if (!householdNote.trim()) return;
     await guard(async () => {
       await travelNoteRepository.create("household", null, householdNote);
-      setHouseholdNote("");
+      setHouseholdNote(emptyIfStill(householdNote));
       view.reload();
     }, "household-note");
   }
@@ -162,7 +162,7 @@ function PersonCard({
     if (!note.trim()) return;
     await guard(async () => {
       await travelNoteRepository.create("person", person.id, note);
-      setNote("");
+      setNote(emptyIfStill(note));
       onChange();
     }, "note");
   }

@@ -10,7 +10,7 @@ import {
   SpokenInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
-import { useSaveGuard } from "../../../app/useSaveGuard";
+import { emptyIfStill, useSaveGuard } from "../../../app/useSaveGuard";
 import { placeRepository } from "../data/placeRepository";
 
 /** The Home Tree top level: the household's Floors (attic included). */
@@ -24,7 +24,7 @@ export function InventoryHome() {
     if (!trimmed) return;
     await guard(async () => {
       await placeRepository.createFloor(trimmed);
-      setName("");
+      setName(emptyIfStill(name));
       floors.reload();
     });
   }

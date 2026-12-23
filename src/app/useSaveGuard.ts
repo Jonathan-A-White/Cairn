@@ -1,6 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 
 /**
+ * For a box's setter once its save has ended: empties the box only if it still
+ * holds what was saved, so words typed while the save ran stay.
+ */
+export const emptyIfStill = (saved: string) => (held: string) =>
+  held === saved ? "" : held;
+
+/**
  * Every handler that writes goes through this: while a save runs, a second tap
  * or Enter does nothing. The guard is a ref, so it holds for two taps in the
  * same tick. Saves with different `key`s (one tick box each) run side by side.
