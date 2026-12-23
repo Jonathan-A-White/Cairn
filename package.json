@@ -18,7 +18,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.1.1",
-    "voice-kit": "github:Jonathan-A-White/voice-kit#1acf08a375ec27a124d7fbbf817f78db4c02d380",
+    "voice-kit": "github:Jonathan-A-White/voice-kit#eb2239cef5d73da0d777de0f39d7195e5deb5b45",
     "zod": "^3.24.1"
   },
   "devDependencies": {
