@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import Dexie from "dexie";
 import { resetDb } from "../test/reset";
 import { personRepository } from "../shared/data/personRepository";
 import { placeRepository } from "../contexts/inventory/data/placeRepository";
@@ -21,14 +22,17 @@ afterEach(() => {
 /** Long enough for the save to finish and the screen to be read again. */
 const settle = () => act(() => new Promise((r) => setTimeout(r, 100)));
 
-/** Holds `repository[method]` back until `end()`, then lets the real write happen. */
+/**
+ * Holds `repository[method]` back until `end()`, then lets the real write happen.
+ * A write may sit inside a transaction, which `Dexie.waitFor` keeps open meanwhile.
+ */
 function holdWrite<R extends object>(repository: R, method: keyof R & string) {
   const target = repository as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
   const real = target[method].bind(target);
   let end = () => {};
   const gate = new Promise<void>((r) => (end = r));
   const write: MockInstance = vi.spyOn(target, method).mockImplementation(async (...args) => {
-    await gate;
+    await Dexie.waitFor(gate);
     return real(...args);
   });
   return { write, end: () => end() };

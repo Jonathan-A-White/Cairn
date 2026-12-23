@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { resetDb } from "../../test/reset";
 import { personRepository } from "../../shared/data/personRepository";
 import { itemRepository } from "./data/itemRepository";
@@ -11,6 +11,7 @@ import {
   redirectPlacement,
 } from "./core/verification";
 import { addSweptItems } from "./core/sweep";
+import { inventoryBus } from "./contracts/events";
 import { buildSweepRequest, parseSweepResult } from "./core/sweepBridge";
 import { BridgeError } from "../../bridge/validate";
 
@@ -104,6 +105,38 @@ describe("sweep — rapid typed capture", () => {
     await addSweptItems(place.id, [{ name: "rope" }]);
     expect(await itemRepository.count()).toBe(1);
     expect(await placementRepository.byPlace(place.id)).toHaveLength(1);
+  });
+
+  it("saves none of a sweep that fails part way, and all of it once on a second try", async () => {
+    const garage = await placeRepository.createFloor("Garage");
+    const shed = await placeRepository.createFloor("Shed");
+    const rope = await itemRepository.create("rope");
+    await placementRepository.place(rope.id, shed.id);
+    const items = await itemRepository.all();
+    const placements = await placementRepository.all();
+    const swept = vi.fn();
+    const off = inventoryBus.on("swept", swept);
+    const place = placementRepository.place.bind(placementRepository);
+    const spy = vi
+      .spyOn(placementRepository, "place")
+      .mockImplementationOnce(place)
+      .mockImplementationOnce(() => Promise.reject(new Error("the disk is full")));
+    const entries = [{ name: "rope", aliases: ["cord"] }, { name: "lamp" }];
+
+    await expect(addSweptItems(garage.id, entries)).rejects.toThrow("the disk is full");
+
+    expect(await itemRepository.all()).toEqual(items);
+    expect(await placementRepository.all()).toEqual(placements);
+    expect(swept).not.toHaveBeenCalled();
+
+    await addSweptItems(garage.id, entries);
+
+    expect((await itemRepository.all()).map((i) => i.name).sort()).toEqual(["lamp", "rope"]);
+    expect(await placementRepository.byPlace(garage.id)).toHaveLength(2);
+    expect(await placementRepository.count()).toBe(3);
+    expect(swept).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    off();
   });
 });
 

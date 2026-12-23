@@ -1,5 +1,6 @@
 import { formCommand, type FormArgs, type FormSpec } from "voice-kit/forms";
 import type { Command } from "voice-kit/talks";
+import { db } from "../../../shared/data/db";
 import { destinationRepository } from "../data/destinationRepository";
 import { tripKindRepository } from "../data/tripKindRepository";
 import { tripRepository } from "../data/tripRepository";
@@ -50,16 +51,21 @@ export function isIsoDate(text: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
-/** The one place a New trip is saved: Destinations and Trip Kinds are reusable, created on first use. */
+/**
+ * The one place a New trip is saved: Destinations and Trip Kinds are reusable, created on first use.
+ * All of it is written or none of it.
+ */
 export async function saveNewTrip(values: NewTripValues, travellerIds: string[]): Promise<Trip> {
-  const destination = await destinationRepository.findOrCreate(values.destination);
-  const kind = await tripKindRepository.findOrCreate(values.kind);
-  return tripRepository.create({
-    destinationId: destination.id,
-    kind: kind.id,
-    startDate: values.startDate,
-    endDate: values.endDate,
-    travellerIds,
+  return db.transaction("rw", db.destinations, db.tripKinds, db.trips, async () => {
+    const destination = await destinationRepository.findOrCreate(values.destination);
+    const kind = await tripKindRepository.findOrCreate(values.kind);
+    return tripRepository.create({
+      destinationId: destination.id,
+      kind: kind.id,
+      startDate: values.startDate,
+      endDate: values.endDate,
+      travellerIds,
+    });
   });
 }
 

@@ -12,6 +12,7 @@ import {
   createTripCommand,
   isIsoDate,
   newTripForm,
+  saveNewTrip,
 } from "./newTripForm";
 
 beforeEach(resetDb);
@@ -126,6 +127,17 @@ describe("create-trip: the command the button and the door share", () => {
     const badDate = await some.run(CREATE_TRIP, { ...VALUES, startDate: "2026-02-30" });
     expect(badDate).toEqual({ ok: false, why: expect.stringContaining("Start") });
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveNewTrip", () => {
+  it("keeps no new Destination or Trip Kind for a trip that was not saved", async () => {
+    vi.spyOn(tripRepository, "create").mockRejectedValueOnce(new Error("the disk is full"));
+
+    await expect(saveNewTrip(VALUES, ["p1"])).rejects.toThrow("the disk is full");
+
+    expect(await destinationRepository.all()).toEqual([]);
+    expect(await tripKindRepository.all()).toEqual([]);
   });
 });
 
