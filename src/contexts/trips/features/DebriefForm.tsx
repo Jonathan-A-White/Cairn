@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Card, Select, SpokenTextArea } from "../../../app/ui";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { completeDebrief, type DebriefAnswer } from "../core/debrief";
 import type { NoteScopeType } from "../contracts/types";
 
@@ -35,6 +36,10 @@ export function DebriefForm({
     PROMPTS.map(() => ({ text: "", scopeKey: defaultScopeKey })),
   );
 
+  const guard = useSaveGuard();
+  // The form stays up until the Trip is read again: once saved, never again.
+  const saved = useRef(false);
+
   function update(i: number, patch: Partial<{ text: string; scopeKey: string }>) {
     setAnswers((cur) => cur.map((a, j) => (j === i ? { ...a, ...patch } : a)));
   }
@@ -50,8 +55,12 @@ export function DebriefForm({
           scopeId: scope.scopeId,
         };
       });
-    await completeDebrief(tripId, payload);
-    onDone();
+    await guard(async () => {
+      if (saved.current) return;
+      await completeDebrief(tripId, payload);
+      saved.current = true;
+      onDone();
+    });
   }
 
   return (

@@ -10,6 +10,7 @@ import {
   SpokenInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { placeRepository } from "../data/placeRepository";
 import { itemRepository } from "../data/itemRepository";
 import { placementRepository } from "../data/placementRepository";
@@ -68,6 +69,7 @@ function PlaceContents({ placeId }: { placeId: string }) {
   const view = useAsync(() => loadPlace(placeId), [placeId]);
   const [childName, setChildName] = useState("");
   const [itemName, setItemName] = useState("");
+  const guard = useSaveGuard();
 
   // Blank for the first load only: a reload keeps unsaved words on screen.
   if (view.loading && view.data === undefined)
@@ -89,19 +91,23 @@ function PlaceContents({ placeId }: { placeId: string }) {
   async function addChild() {
     const name = childName.trim();
     if (!name) return;
-    if (place.type === "floor") await placeRepository.createRoom(name, placeId);
-    else await placeRepository.createContainer(name, placeId);
-    setChildName("");
-    view.reload();
+    await guard(async () => {
+      if (place.type === "floor") await placeRepository.createRoom(name, placeId);
+      else await placeRepository.createContainer(name, placeId);
+      setChildName("");
+      view.reload();
+    }, "child");
   }
 
   async function addItem() {
     const name = itemName.trim();
     if (!name) return;
     // Typed rapid-entry Sweep: add and stay on the place.
-    await addSweptItems(placeId, [{ name }]);
-    setItemName("");
-    view.reload();
+    await guard(async () => {
+      await addSweptItems(placeId, [{ name }]);
+      setItemName("");
+      view.reload();
+    }, "item");
   }
 
   return (

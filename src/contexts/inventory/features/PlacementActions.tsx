@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, LoadError, Select } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { personRepository } from "../../../shared/data/personRepository";
 import { placeRepository } from "../data/placeRepository";
 import { pathForPlaces } from "../core/search";
@@ -28,21 +29,28 @@ export function PlacementActions({
   const places = useAsync(() => placeRepository.all(), [loaded]);
   const [by, setBy] = useState<string>("");
   const [redirecting, setRedirecting] = useState(false);
+  const guard = useSaveGuard();
 
   const personId = by || null;
 
   async function confirm() {
-    await confirmPlacement(placementId, personId);
-    onChange();
+    await guard(async () => {
+      await confirmPlacement(placementId, personId);
+      onChange();
+    });
   }
   async function refute() {
-    await refutePlacement(placementId, personId);
-    onChange();
+    await guard(async () => {
+      await refutePlacement(placementId, personId);
+      onChange();
+    });
   }
   async function redirect(placeId: string) {
-    await redirectPlacement(placementId, placeId, personId);
-    setRedirecting(false);
-    onChange();
+    await guard(async () => {
+      await redirectPlacement(placementId, placeId, personId);
+      setRedirecting(false);
+      onChange();
+    });
   }
 
   const placeOptions = (places.data ?? [])

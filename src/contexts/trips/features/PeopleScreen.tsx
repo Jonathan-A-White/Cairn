@@ -9,6 +9,7 @@ import {
   TextInput,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { personRepository } from "../../../shared/data/personRepository";
 import { travellerProfileRepository } from "../data/travellerProfileRepository";
 import { travelNoteRepository } from "../data/travelNoteRepository";
@@ -39,20 +40,25 @@ export function PeopleScreen() {
   const [name, setName] = useState("");
   const [birthdate, setBirthdate] = useState("");
   const [householdNote, setHouseholdNote] = useState("");
+  const guard = useSaveGuard();
 
   async function addPerson() {
     if (!name.trim()) return;
-    await personRepository.create(name, birthdate || undefined);
-    setName("");
-    setBirthdate("");
-    view.reload();
+    await guard(async () => {
+      await personRepository.create(name, birthdate || undefined);
+      setName("");
+      setBirthdate("");
+      view.reload();
+    }, "person");
   }
 
   async function addHouseholdNote() {
     if (!householdNote.trim()) return;
-    await travelNoteRepository.create("household", null, householdNote);
-    setHouseholdNote("");
-    view.reload();
+    await guard(async () => {
+      await travelNoteRepository.create("household", null, householdNote);
+      setHouseholdNote("");
+      view.reload();
+    }, "household-note");
   }
 
   return (
@@ -136,21 +142,26 @@ function PersonCard({
     (profile?.packingQuirks ?? []).join(", "),
   );
   const [note, setNote] = useState("");
+  const guard = useSaveGuard();
 
   async function saveProfile() {
-    await travellerProfileRepository.upsert({
-      personId: person.id,
-      dietary,
-      packingQuirks: quirks.split(",").map((q) => q.trim()).filter(Boolean),
-    });
-    onChange();
+    await guard(async () => {
+      await travellerProfileRepository.upsert({
+        personId: person.id,
+        dietary,
+        packingQuirks: quirks.split(",").map((q) => q.trim()).filter(Boolean),
+      });
+      onChange();
+    }, "profile");
   }
 
   async function addNote() {
     if (!note.trim()) return;
-    await travelNoteRepository.create("person", person.id, note);
-    setNote("");
-    onChange();
+    await guard(async () => {
+      await travelNoteRepository.create("person", person.id, note);
+      setNote("");
+      onChange();
+    }, "note");
   }
 
   return (

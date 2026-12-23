@@ -10,6 +10,7 @@ import {
   TextArea,
 } from "../../../app/ui";
 import { useAsync } from "../../../app/useAsync";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { downloadJson, readFileText } from "../../../bridge/file";
 import { BridgeError } from "../../../bridge/validate";
 import type { TripPlanResponse } from "../../../bridge/schemas";
@@ -77,6 +78,7 @@ function TripView({ tripId }: { tripId: string }) {
   const [pending, setPending] = useState<TripPlanResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saves, setSaves] = useState(0);
+  const guard = useSaveGuard();
 
   // Blank for the first load only: a reload keeps unsaved answers on screen.
   if (view.loading && view.data === undefined)
@@ -130,16 +132,20 @@ function TripView({ tripId }: { tripId: string }) {
 
   async function confirmPlan() {
     if (!pending) return;
-    await importTripPlan(trip.id, pending);
-    setPending(null);
-    setSaves((n) => n + 1);
-    view.reload();
+    await guard(async () => {
+      await importTripPlan(trip.id, pending);
+      setPending(null);
+      setSaves((n) => n + 1);
+      view.reload();
+    }, "plan");
   }
 
   async function toggleChecked(index: number, checked: boolean) {
     if (!plan) return;
-    await tripPlanRepository.setChecked(plan.id, index, checked);
-    view.reload();
+    await guard(async () => {
+      await tripPlanRepository.setChecked(plan.id, index, checked);
+      view.reload();
+    }, `tick-${index}`);
   }
 
   const endPassed = trip.endDate < todayIso();

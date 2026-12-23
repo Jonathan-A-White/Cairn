@@ -6,6 +6,7 @@ import {
   SpokenInput,
   TextArea,
 } from "../../../app/ui";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import { downloadJson, readFileText } from "../../../bridge/file";
 import { BridgeError } from "../../../bridge/validate";
 import { buildSweepRequest, parseSweepResult } from "../core/sweepBridge";
@@ -32,6 +33,7 @@ export function SweepPanel({
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [saves, setSaves] = useState(0);
+  const guard = useSaveGuard();
 
   function exportRequest() {
     const request = buildSweepRequest(placeName, path, hint);
@@ -60,10 +62,12 @@ export function SweepPanel({
   async function confirmAdd() {
     if (!pending) return;
     const entries = pending.filter((p) => p.name.trim());
-    await addSweptItems(placeId, entries);
-    setPending(null);
-    setSaves((n) => n + 1);
-    onAdded();
+    await guard(async () => {
+      await addSweptItems(placeId, entries);
+      setPending(null);
+      setSaves((n) => n + 1);
+      onAdded();
+    });
   }
 
   return (

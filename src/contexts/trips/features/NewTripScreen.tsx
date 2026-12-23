@@ -13,6 +13,7 @@ import {
 } from "../../../app/ui";
 import { FormDoor } from "../../../app/FormDoor";
 import { useAsync } from "../../../app/useAsync";
+import { useSaveGuard } from "../../../app/useSaveGuard";
 import type { FormTalkSender } from "../../../bridge/formTalk";
 import { personRepository } from "../../../shared/data/personRepository";
 import { destinationRepository } from "../data/destinationRepository";
@@ -50,6 +51,7 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
   const [endDate, setEndDate] = useState("");
   const [travellerIds, setTravellerIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const guard = useSaveGuard();
 
   function toggleTraveller(id: string) {
     setTravellerIds((cur) =>
@@ -95,11 +97,13 @@ export function NewTripScreen({ askTutor, today }: NewTripScreenProps = {}) {
     if (travellerIds.length === 0)
       return setError("Pick at least one traveller.");
 
-    const ran = await registry.run(
-      CREATE_TRIP,
-      argsOf(NEW_TRIP_COMMAND_FORM, { destination, kind, startDate, endDate }),
-    );
-    if (!ran.ok) setError(ran.why);
+    await guard(async () => {
+      const ran = await registry.run(
+        CREATE_TRIP,
+        argsOf(NEW_TRIP_COMMAND_FORM, { destination, kind, startDate, endDate }),
+      );
+      if (!ran.ok) setError(ran.why);
+    });
   }
 
   return (
