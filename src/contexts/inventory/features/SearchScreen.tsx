@@ -7,7 +7,15 @@ import { PlacementActions } from "./PlacementActions";
 /** Look up where something is kept by either family member's word. */
 export function SearchScreen() {
   const [query, setQuery] = useState("");
-  const results = useAsync(() => searchItems(query), [query]);
+  const results = useAsync(
+    async () => ({ query, hits: await searchItems(query) }),
+    [query],
+  );
+  // A failed search never leaves another query's hits under this one.
+  const hits =
+    results.error && results.data?.query !== query
+      ? undefined
+      : results.data?.hits;
 
   return (
     <Screen title="Search">
@@ -25,11 +33,11 @@ export function SearchScreen() {
 
       {query.trim() === "" ? (
         <EmptyHint>Type to find where something is kept.</EmptyHint>
-      ) : !results.error && results.data?.length === 0 ? (
+      ) : !results.error && hits?.length === 0 ? (
         <EmptyHint>Nothing matches “{query}”.</EmptyHint>
       ) : (
         <div className="space-y-3">
-          {results.data?.map((result) => (
+          {hits?.map((result) => (
             <Card key={result.item.id}>
               <div className="flex items-baseline justify-between">
                 <span className="font-medium">{result.item.name}</span>

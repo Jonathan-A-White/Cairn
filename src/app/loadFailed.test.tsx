@@ -184,6 +184,23 @@ describe("a failed load says so, and offers to try again", () => {
     expect(screen.queryByText(/Could not load/)).not.toBeInTheDocument();
   });
 
+  it("a failed search does not keep another search's hits", async () => {
+    const floor = await placeRepository.createFloor("Attic");
+    await addSweptItems(floor.id, [{ name: "Torch" }]);
+    at("/search", "/search", <SearchScreen />);
+    const box = screen.getByPlaceholderText(/^Search by name/);
+    fireEvent.change(box, { target: { value: "torch" } });
+    await screen.findByText("Torch");
+
+    vi.spyOn(itemRepository, "all").mockImplementation(broken);
+    fireEvent.change(box, { target: { value: "rope" } });
+
+    expect(
+      await screen.findByText("Could not load the search results."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Torch")).not.toBeInTheDocument();
+  });
+
   it("the places and people an item can be verified with", async () => {
     const floor = await placeRepository.createFloor("Attic");
     await addSweptItems(floor.id, [{ name: "Torch" }]);
