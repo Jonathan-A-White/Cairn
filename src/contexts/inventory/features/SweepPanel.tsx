@@ -31,6 +31,7 @@ export function SweepPanel({
   const [pending, setPending] = useState<SweepEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [saves, setSaves] = useState(0);
 
   function exportRequest() {
     const request = buildSweepRequest(placeName, path, hint);
@@ -61,6 +62,7 @@ export function SweepPanel({
     const entries = pending.filter((p) => p.name.trim());
     await addSweptItems(placeId, entries);
     setPending(null);
+    setSaves((n) => n + 1);
     onAdded();
   }
 
@@ -94,7 +96,8 @@ export function SweepPanel({
         />
       </div>
 
-      <details className="mt-2">
+      {/* Keyed: added items empty and shut the paste box. */}
+      <details key={saves} className="mt-2">
         <summary className="cursor-pointer text-sm text-cairn-dim">
           …or paste the result JSON
         </summary>

@@ -59,11 +59,18 @@ const childTypeLabel: Record<PlaceType, string> = {
 
 export function PlaceScreen() {
   const { placeId } = useParams<{ placeId: string }>();
-  const view = useAsync(() => loadPlace(placeId!), [placeId]);
+  // Keyed: another Place starts clean, never with this one's data or words.
+  return <PlaceContents key={placeId} placeId={placeId!} />;
+}
+
+function PlaceContents({ placeId }: { placeId: string }) {
+  const view = useAsync(() => loadPlace(placeId), [placeId]);
   const [childName, setChildName] = useState("");
   const [itemName, setItemName] = useState("");
 
-  if (view.loading) return <Screen title="…">{null}</Screen>;
+  // Blank for the first load only: a reload keeps unsaved words on screen.
+  if (view.loading && view.data === undefined)
+    return <Screen title="…">{null}</Screen>;
   if (!view.data)
     return (
       <Screen title="Not found">
@@ -76,7 +83,7 @@ export function PlaceScreen() {
 
   async function addChild() {
     const name = childName.trim();
-    if (!name || !placeId) return;
+    if (!name) return;
     if (place.type === "floor") await placeRepository.createRoom(name, placeId);
     else await placeRepository.createContainer(name, placeId);
     setChildName("");
@@ -85,7 +92,7 @@ export function PlaceScreen() {
 
   async function addItem() {
     const name = itemName.trim();
-    if (!name || !placeId) return;
+    if (!name) return;
     // Typed rapid-entry Sweep: add and stay on the place.
     await addSweptItems(placeId, [{ name }]);
     setItemName("");
@@ -164,6 +171,7 @@ export function PlaceScreen() {
                 </div>
                 <PlacementActions
                   placementId={it.placementId}
+                  loaded={view.data}
                   onChange={view.reload}
                 />
               </Card>

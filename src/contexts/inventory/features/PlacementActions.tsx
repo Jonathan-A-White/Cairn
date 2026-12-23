@@ -16,13 +16,16 @@ import {
  */
 export function PlacementActions({
   placementId,
+  loaded,
   onChange,
 }: {
   placementId: string;
+  /** The screen's latest load: a new one reads the Persons and Places again. */
+  loaded?: unknown;
   onChange: () => void;
 }) {
-  const persons = useAsync(() => personRepository.all());
-  const places = useAsync(() => placeRepository.all());
+  const persons = useAsync(() => personRepository.all(), [loaded]);
+  const places = useAsync(() => placeRepository.all(), [loaded]);
   const [by, setBy] = useState<string>("");
   const [redirecting, setRedirecting] = useState(false);
 

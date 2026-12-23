@@ -67,11 +67,19 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export function TripScreen() {
   const { tripId } = useParams<{ tripId: string }>();
-  const view = useAsync(() => loadTrip(tripId!), [tripId]);
+  // Keyed: another Trip starts clean, never with this one's data or answers.
+  return <TripView key={tripId} tripId={tripId!} />;
+}
+
+function TripView({ tripId }: { tripId: string }) {
+  const view = useAsync(() => loadTrip(tripId), [tripId]);
   const [pending, setPending] = useState<TripPlanResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saves, setSaves] = useState(0);
 
-  if (view.loading) return <Screen title="…">{null}</Screen>;
+  // Blank for the first load only: a reload keeps unsaved answers on screen.
+  if (view.loading && view.data === undefined)
+    return <Screen title="…">{null}</Screen>;
   if (!view.data)
     return (
       <Screen title="Not found">
@@ -119,6 +127,7 @@ export function TripScreen() {
     if (!pending) return;
     await importTripPlan(trip.id, pending);
     setPending(null);
+    setSaves((n) => n + 1);
     view.reload();
   }
 
@@ -153,7 +162,8 @@ export function TripScreen() {
             />
           </label>
         </div>
-        <details className="mt-2">
+        {/* Keyed: a saved plan empties and shuts the paste box. */}
+        <details key={saves} className="mt-2">
           <summary className="cursor-pointer text-sm text-cairn-dim">
             …or paste the Trip Plan JSON
           </summary>
